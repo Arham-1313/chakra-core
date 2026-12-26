@@ -9,6 +9,10 @@ lazy val root = (project in file("."))
   .enablePlugins(JavaAppPackaging)
   .settings(
     name := "chakra-core",
+    // Resolve the archive beside the packaged jars, independent of the caller's working directory.
+    bashScriptExtraDefines += """if [[ -r "$lib_dir/chakra-core.jsa" ]]; then
+                                |  addJava "-XX:SharedArchiveFile=$lib_dir/chakra-core.jsa"
+                                |fi""".stripMargin,
     // The transpiler writes into global singletons, so suites cannot share a JVM concurrently.
     Test / parallelExecution := false,
     libraryDependencies += scalaTest % Test,

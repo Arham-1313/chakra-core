@@ -121,6 +121,23 @@ flask run --port 5000
 
 The first `sbt` run downloads Scala and the dependencies, which takes a few minutes.
 
+### Transpiler startup
+
+The launcher reads the JVM options in [application.ini](src/universal/conf/application.ini) on each run.
+`./pack.sh` renders a sample page to build a JDK 11 AppCDS class archive in the unpacked distribution's
+`lib/chakra-core.jsa`. It checks that the JVM loads `transpiler.Main` from the archive and that the HTML
+matches a render with sharing disabled. Run `./pack.sh` in the deployment location after changing the
+JDK, jars or install path. The launcher can still run without the archive, including from a plain `sbt dist` zip.
+
+To compare two checkouts, run `./pack.sh` in each with the same JDK. From the new checkout, run the
+following with the base checkout at `../chakra-base`. It reports median wall time over ten fresh JVMs
+per build for each English and Hindi fixture and checks every output byte.
+
+```sh
+bin=target/universal/chakra-core-0.2.0-SNAPSHOT/bin/chakra-core
+python3 scripts/benchmark_startup.py "../chakra-base/$bin" "$bin"
+```
+
 ## Project structure
 
 | Path | What it holds |

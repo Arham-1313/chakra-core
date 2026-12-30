@@ -16,7 +16,7 @@ class NormalAccordion(
   )
 
   override def validChildren: Seq[String] =
-    config.getPossibleChildren(componentName)
+    Seq("TypographyText", "Item")
 
 }
 
@@ -42,7 +42,9 @@ class Item(
   )
 
   override def validChildren: Seq[String] =
-    config.getPossibleChildren(componentName)
+    ChildGroups.links ++ Seq(
+      "TypographyText", "FluidImage", "Content", "Description", "BulletedList", "NumberedList", "Table"
+    )
 
 }
 
@@ -65,7 +67,7 @@ class ImageAccordion(
     new ImageAccordionType(getCSSClasses(config.getCSSClasses(componentName)))
   )
   override def validChildren: Seq[String] =
-    config.getPossibleChildren(componentName)
+    Seq("TypographyText", "Item")
 }
 
 object ImageAccordion {

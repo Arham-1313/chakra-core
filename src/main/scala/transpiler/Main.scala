@@ -121,7 +121,7 @@ object Main {
 
   /* Returns the exit code. An error in the page is one line, any other error keeps its stack trace. */
   def run(args: Array[String], err: PrintStream): Int =
-    try transpile(args)
+    try Console.withErr(err)(transpile(args))
     catch {
       case error: CustomException =>
         new PrintStream(err, true, "UTF-8").println(error.oneLine)

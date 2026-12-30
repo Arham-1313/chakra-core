@@ -15,7 +15,7 @@ class TitleBar(
     new TitleBarType(getCSSClasses(config.getCSSClasses(componentName)))
   )
 
-  override def validChildren = config.getPossibleChildren(componentName)
+  override def validChildren = Seq("TypographyText", "TextLink", "Button")
 
 }
 

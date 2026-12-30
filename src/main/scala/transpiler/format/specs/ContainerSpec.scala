@@ -7,23 +7,7 @@ import transpiler.format.utils.{JSONConfig => config, SpecUtils => utils}
 
 abstract class ContainerSpec(
     children: Seq[Component]
-) extends ParentNodeComponent(children, "", false) {
-
-  override def componentName: String = "Component"
-
-  override def validChildren = Seq(
-    "Title",
-    "Description",
-    "Flex Box",
-    "Link",
-    "List",
-    "Slider",
-    "Table",
-    "Image",
-    "Tab",
-    "Divider"
-  )
-}
+) extends ParentNodeComponent(children, "", false)
 
 class FullWidthContainer(
     children: Seq[Component],
@@ -37,8 +21,7 @@ class FullWidthContainer(
     )
   )
 
-  override def validChildren =
-    super.validChildren ++ Seq("Header", "Footer", "Container")
+  override def validChildren = ChildGroups.fullWidth
 
 }
 
@@ -77,7 +60,7 @@ class FirstContainer(
     )
   )
 
-  override def validChildren = Seq("Header", "Footer", "Container")
+  override def validChildren = ChildGroups.column
 
 }
 
@@ -112,7 +95,8 @@ class SecondContainer(
   )
 
   override def validChildren =
-    Seq("Header", "Footer", "Container")
+    ChildGroups.column ++ ChildGroups.typography ++
+      Seq("Info", "Button", "Content", "Table", "PublicationList")
 
 }
 
@@ -148,8 +132,6 @@ class HalfWidthContainer(
       getCSSClasses(config.getCSSClasses(componentName))
     )
   )
-
-  override def validChildren = super.validChildren ++ Seq("Card", "I-Frame")
 
 }
 
@@ -188,9 +170,6 @@ class SixtyFortyContainer(
     )
   )
 
-  override def validChildren =
-    super.validChildren ++ Seq("Header", "Footer", "Container")
-
 }
 
 object SixtyFortyContainer {
@@ -227,9 +206,6 @@ class FortySixtyContainer(
       getCSSClasses(config.getCSSClasses(componentName))
     )
   )
-
-  override def validChildren =
-    super.validChildren ++ Seq("Header", "Footer", "Container")
 
 }
 
@@ -268,9 +244,6 @@ class EightyTwentyContainer(
     )
   )
 
-  override def validChildren =
-    super.validChildren ++ Seq("Header", "Footer", "Container")
-
 }
 
 object EightyTwentyContainer {
@@ -307,9 +280,6 @@ class TwentyEightyContainer(
       getCSSClasses(config.getCSSClasses(componentName))
     )
   )
-
-  override def validChildren =
-    super.validChildren ++ Seq("Header", "Footer", "Container")
 
 }
 
@@ -349,8 +319,7 @@ class TabContainer(
     )
   )
 
-  override def validChildren =
-    super.validChildren ++ Seq("Tab")
+  override def validChildren = Seq("Tab")
 
 }
 

@@ -15,7 +15,7 @@ class FacultyList(children: Seq[Component])
   override def componentName = "FacultyList"
 
   override def validChildren: Seq[String] =
-    Seq("FullWidthContainer", "TitleBar")
+    Seq("FlexBox", "TitleBar")
 
   override def rawType: Option[RawType] = Some(
     new FacultyListType(getCSSClasses(config.getCSSClasses(componentName)))

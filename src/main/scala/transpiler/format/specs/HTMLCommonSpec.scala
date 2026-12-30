@@ -102,7 +102,9 @@ class Body(children: Seq[Component], innerText: String)
     new BodyType(getCSSClasses(config.getCSSClasses(componentName)))
   )
 
-  override def validChildren: Seq[String] = Seq()
+  override def validChildren: Seq[String] =
+    ChildGroups.layouts ++ ChildGroups.fullWidth ++
+      Seq("Menu", "Breadcrumb", "FloatingButton", "FacultyProfile", "Iframe")
 
 }
 

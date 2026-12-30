@@ -174,11 +174,24 @@ case class XMLTree(rootDocumentNode: xml.Node, numComponents: Int) {
           s"Component Not implemented in the transpiler! ${whoa}"
         )
     }).locatedAt(location)
+    // Check the XML children even when a parser replaces or discards them.
+    children.foreach { child =>
+      if (!component.isChildValid(child)) reportInvalidChild(component, child)
+    }
     // We append js files to the start of the set, because fixed JS Files (color change)
     // etc have to be added last
     utils.js ++= JSONConfig.getJsFiles(component.componentName)
     component
 
+  }
+
+  private def reportInvalidChild(parent: Component, child: Component): Unit = {
+    val path = child.location.map(_.path).getOrElse(child.componentName)
+    val allowed = parent.validChildren.mkString(", ")
+    Console.err.println(
+      s"Warning: $path: <${child.componentName}> is not allowed in <${parent.componentName}>. " +
+        s"Allowed children: ${if (allowed.isEmpty) "none" else allowed}"
+    )
   }
 
   def generateCompleteSpec(

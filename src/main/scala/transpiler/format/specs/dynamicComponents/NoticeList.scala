@@ -15,7 +15,7 @@ class NoticeList(children: List[Component])
     new NoticeListType(getCSSClasses(config.getCSSClasses(componentName)))
   )
 
-  override def validChildren: Seq[String] = Seq("BasicList")
+  override def validChildren: Seq[String] = Seq("BlueBasicList")
 
 }
 

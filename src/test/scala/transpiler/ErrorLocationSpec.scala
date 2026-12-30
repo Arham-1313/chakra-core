@@ -130,6 +130,15 @@ class ErrorLocationSpec extends AnyFlatSpec with Matchers {
     run(page(good)) shouldEqual ((0, ""))
   }
 
+  it should "send a nesting warning to stderr and still exit with 0" in {
+    val (status, stderr) = run(page("<FlexBox><TableRow><TableValueCell>x</TableValueCell></TableRow></FlexBox>"))
+    status shouldBe 0
+    stderr.linesIterator.toList should have size 1
+    stderr should include("HTML > Body > FlexBox > TableRow")
+    stderr should include("Allowed children:")
+    stderr should include("IconCard")
+  }
+
   it should "not hide an unexpected error" in {
     an[org.xml.sax.SAXParseException] should be thrownBy run("<HTML>")
   }

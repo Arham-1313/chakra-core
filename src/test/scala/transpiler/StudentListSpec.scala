@@ -50,4 +50,11 @@ class StudentListSpec extends AnyFlatSpec with Matchers {
   it should "escape an ampersand in the label" in {
     render("Ph.D. Mathematics & Computing") should include("Mathematics &amp; Computing")
   }
+
+  "The column names" should "be sortable column headers" in {
+    val header =
+      """<th class="ui table-head" scope="col" onClick="sortTable\(this\)">\s*(.*?)\s*</th>""".r
+    header.findAllMatchIn(render(program)).map(_.group(1)).toSeq shouldEqual
+      Seq("ENROLMENT NO.", "NAME", "PROGRAM")
+  }
 }

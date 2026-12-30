@@ -53,10 +53,11 @@ class TableRowType(cssClasses: List[String]) extends RawType(cssClasses) {
 }
 
 class TableHeadCellType(cssClasses: List[String]) extends RawType(cssClasses) {
-  override def htmlTag: String = "td"
+  override def htmlTag: String = "th"
+  // table.js puts the text in a button for the keyboard, so none is written here.
   override def writeHeader(component: Component): Unit = {
     ioWriter.puts(
-      s"<$htmlTag class=\"${HtmlSafe.attr(cssClasses.mkString(" "))}\" onClick=\"sortTable(this)\">"
+      s"<$htmlTag class=\"${HtmlSafe.attr(cssClasses.mkString(" "))}\" scope=\"col\" onClick=\"sortTable(this)\">"
     )
   }
 }

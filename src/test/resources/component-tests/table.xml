@@ -1,0 +1,20 @@
+<FlexBox>
+    <Table>
+        <TableRow>
+            <TableHeadCell>Name</TableHeadCell>
+            <TableHeadCell>Seats</TableHeadCell>
+        </TableRow>
+        <TableRow>
+            <TableValueCell>Physics</TableValueCell>
+            <TableValueCell>100</TableValueCell>
+        </TableRow>
+        <TableRow>
+            <TableValueCell>Architecture</TableValueCell>
+            <TableValueCell>25</TableValueCell>
+        </TableRow>
+        <TableRow>
+            <TableValueCell>Chemistry</TableValueCell>
+            <TableValueCell>8</TableValueCell>
+        </TableRow>
+    </Table>
+</FlexBox>

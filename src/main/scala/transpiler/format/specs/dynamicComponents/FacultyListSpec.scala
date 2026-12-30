@@ -1,5 +1,6 @@
 package transpiler.format.specs.dynamicComponents
 
+import java.util.Locale
 import scala.xml
 import transpiler.format.specs.{ParentNodeComponent, Component}
 import transpiler.format.types.FacultyListType
@@ -24,6 +25,56 @@ class FacultyList(children: Seq[Component])
 
 object FacultyList {
 
+  private def parseFlag(
+      xmlNode: xml.Node,
+      name: String,
+      default: Boolean
+  ): Boolean = {
+    val raw = utils.getAttrib(xmlNode, name)
+    raw.trim.toLowerCase(Locale.ROOT) match {
+      case "true"  => true
+      case "false" => false
+      case ""      => default
+      case _ =>
+        throw CustomException(
+          s"Invalid value '$raw' for $name in FacultyList (expected true or false)"
+        )
+    }
+  }
+
+  private def renderSection(
+      heading: Option[String],
+      faculty: List[Any],
+      showDescription: Boolean
+  ): Seq[ParentNodeComponent] = {
+    if (faculty.isEmpty) {
+      return Seq.empty
+    }
+    val titleBar = heading.map { title =>
+      XMLTree
+        .fromString(
+          s"""
+        <TitleBar>
+            <TypographyText type="section-heading">
+                $title
+            </TypographyText>
+        </TitleBar>
+        """
+        )
+        .generateCompleteSpec()
+    }
+    val flexBox = XMLTree
+      .fromString(
+        s"""
+        <FlexBox>
+            ${facultyXMLString(faculty, showDescription)}
+        </FlexBox>
+        """
+      )
+      .generateCompleteSpec()
+    titleBar.toSeq :+ flexBox
+  }
+
   def parseNode(
       xmlNode: xml.Node
   ): FacultyList = {
@@ -34,48 +85,20 @@ object FacultyList {
     }
 
     val show_active_faculty: Boolean =
-      utils.getAttrib(xmlNode, "show_active_faculty") match {
-        case "true"  => true
-        case ""      => true
-        case "false" => false
-      }
+      parseFlag(xmlNode, "show_active_faculty", default = true)
     // weather to show or not the retired faculties. (by default true)
     val show_retired_faculty: Boolean =
-      utils.getAttrib(xmlNode, "show_retired_faculty") match {
-        case "true"  => true
-        case ""      => true
-        case "false" => false
-      }
+      parseFlag(xmlNode, "show_retired_faculty", default = true)
     val show_ex_faculty: Boolean =
-      utils.getAttrib(xmlNode, "show_ex_faculty") match {
-        case "true"  => true
-        case ""      => false
-        case "false" => false
-      }
+      parseFlag(xmlNode, "show_ex_faculty", default = false)
     val show_adjunct_faculty: Boolean =
-      utils.getAttrib(xmlNode, "show_adjunct_faculty") match {
-        case "true"  => true
-        case ""      => false
-        case "false" => false
-      }
+      parseFlag(xmlNode, "show_adjunct_faculty", default = false)
     val show_visiting_faculty: Boolean =
-      utils.getAttrib(xmlNode, "show_visiting_faculty") match {
-        case "true"  => true
-        case ""      => false
-        case "false" => false
-      }
+      parseFlag(xmlNode, "show_visiting_faculty", default = false)
     val show_professor_of_practice: Boolean =
-      utils.getAttrib(xmlNode, "show_professor_of_practice") match {
-        case "true"  => true
-        case ""      => false
-        case "false" => false
-      }
+      parseFlag(xmlNode, "show_professor_of_practice", default = false)
     val show_description: Boolean =
-      utils.getAttrib(xmlNode, "show_description") match {
-        case "true"  => true
-        case ""      => true
-        case "false" => false
-      }
+      parseFlag(xmlNode, "show_description", default = true)
     val response: Map[String, Any] =
       utils.getDataFromApi(
         s"faculty_list/",
@@ -88,118 +111,19 @@ object FacultyList {
     val adjunctFaculty=utils.getListFromResponse(response,"adjunctFaculty")
     val professorOfPractice=utils.getListFromResponse(response,"professorOfPractice")
     val visitingFaculty=utils.getListFromResponse(response,"visitingFaculty")
-    var titleBarXMLString: StringBuilder = new StringBuilder
 
-    var children: Seq[ParentNodeComponent] = Seq()
-    var xmlString: String = s"""
-        <FlexBox>
-            ${facultyXMLString(activeFaculty, show_description)}
-        </FlexBox>
-"""
-    var xmlTree: XMLTree = XMLTree.fromString(xmlString)
-    if (show_active_faculty) {
-      children = children :+ xmlTree.generateCompleteSpec()
-    }
-
-    if (show_retired_faculty) {
-      xmlString =
-        s"""
-        <TitleBar>
-            <TypographyText type="section-heading">
-                Retired Faculty
-            </TypographyText>
-        </TitleBar>
-        """
-      xmlTree = XMLTree.fromString(xmlString)
-      children = children :+ xmlTree.generateCompleteSpec()
-
-      xmlString = 
-        s"""
-        <FlexBox>
-            ${facultyXMLString(retiredFaculty, show_description)}
-        </FlexBox>
-        """
-      xmlTree = XMLTree.fromString(xmlString)
-      children = children :+ xmlTree.generateCompleteSpec()
-    }
-
-    if (show_ex_faculty) {
-      xmlString = s"""
-        <TitleBar>
-            <TypographyText type="section-heading">
-                Ex Faculty
-            </TypographyText>
-        </TitleBar>
-      """
-      xmlTree = XMLTree.fromString(xmlString)
-      children = children :+ xmlTree.generateCompleteSpec()
-
-      xmlString = s"""
-        <FlexBox>
-            ${facultyXMLString(exFaculty, show_description)}
-        </FlexBox>
-      """
-      xmlTree = XMLTree.fromString(xmlString)
-      children = children :+ xmlTree.generateCompleteSpec()
-    }
-
-    if (show_adjunct_faculty) {
-      xmlString = s"""
-        <TitleBar>
-            <TypographyText type="section-heading">
-                Adjunct Faculty
-            </TypographyText>
-        </TitleBar>
-      """
-      xmlTree = XMLTree.fromString(xmlString)
-      children = children :+ xmlTree.generateCompleteSpec()
-
-      xmlString = s"""
-        <FlexBox>
-            ${facultyXMLString(adjunctFaculty, show_description)}
-        </FlexBox>
-      """
-      xmlTree = XMLTree.fromString(xmlString)
-      children = children :+ xmlTree.generateCompleteSpec()
-    }
-
-    if (show_visiting_faculty) {
-      xmlString = s"""
-        <TitleBar>
-            <TypographyText type="section-heading">
-                Visiting Faculty
-            </TypographyText>
-        </TitleBar>
-      """
-      xmlTree = XMLTree.fromString(xmlString)
-      children = children :+ xmlTree.generateCompleteSpec()
-
-      xmlString = s"""
-        <FlexBox>
-            ${facultyXMLString(visitingFaculty, show_description)}
-        </FlexBox>
-      """
-      xmlTree = XMLTree.fromString(xmlString)
-      children = children :+ xmlTree.generateCompleteSpec()
-    }
-     if (show_professor_of_practice) {
-      xmlString = s"""
-        <TitleBar>
-            <TypographyText type="section-heading">
-                Professor Of Practice
-            </TypographyText>
-        </TitleBar>
-      """
-      xmlTree = XMLTree.fromString(xmlString)
-      children = children :+ xmlTree.generateCompleteSpec()
-
-      xmlString = s"""
-        <FlexBox>
-            ${facultyXMLString(professorOfPractice, show_description)}
-        </FlexBox>
-      """
-      xmlTree = XMLTree.fromString(xmlString)
-      children = children :+ xmlTree.generateCompleteSpec()
+    val sections = Seq(
+      (show_active_faculty, None, activeFaculty),
+      (show_retired_faculty, Some("Retired Faculty"), retiredFaculty),
+      (show_ex_faculty, Some("Ex Faculty"), exFaculty),
+      (show_adjunct_faculty, Some("Adjunct Faculty"), adjunctFaculty),
+      (show_visiting_faculty, Some("Visiting Faculty"), visitingFaculty),
+      (show_professor_of_practice, Some("Professor Of Practice"), professorOfPractice)
+    )
+    val children: Seq[ParentNodeComponent] = sections.flatMap {
+      case (enabled, heading, faculty) if enabled =>
+        renderSection(heading, faculty, show_description)
+      case _ => Seq.empty
     }
 
     return new FacultyList(children)
@@ -306,7 +230,7 @@ object FacultyList {
     val description =
       if (showDescription) s"<Description>${data(7)}</Description>" else ""
     xmlString.append(
-      s""""</Info>
+      s"""</Info>
            $description
            <TextLink link="${data(3)}">READ MORE</TextLink>
            </FacultyCard>"""

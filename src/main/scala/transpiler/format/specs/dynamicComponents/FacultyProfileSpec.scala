@@ -4,7 +4,7 @@ import scala.xml
 import transpiler.format.specs.{ParentNodeComponent, Component}
 import transpiler.format.types.FacultyProfileType
 import transpiler.format.types._
-import transpiler.format.XMLTree
+import transpiler.format.{CustomException, XMLTree}
 import java.nio.charset.StandardCharsets.UTF_8
 import java.util.Base64
 import transpiler.format.utils.{JSONConfig => config, SpecUtils => utils}
@@ -39,7 +39,10 @@ object FacultyProfile {
       xmlNode: xml.Node
   ): FacultyProfile = {
 
-    val employeeId: String = utils.getAttrib(xmlNode, "employee_id")
+    val employeeId: String = utils.getAttrib(xmlNode, "employee_id").trim match {
+      case "" => throw CustomException("Employee ID missing in Faculty Profile")
+      case id => id
+    }
     val req_url: String = Array("faculty_profile", employeeId).mkString("/")
     val result: Map[String, Any] =
       utils.getDataFromApi(req_url, Map(), "omniport")
@@ -524,21 +527,20 @@ object FacultyProfile {
   ): String = {
     val interests = getFacultyInterests(
       utils.getListFromResponse(jsonResult, "interest")
-    )
+    ).trim
 
-    var xmlStringOfInterests = s"""
+    if (interests.nonEmpty) {
+      val xmlStringOfInterests = s"""
     <Description>
 				$interests
 		</Description>
     """
-
-    if (xmlStringOfInterests.length() > 0)
       getCurrentContentXMLString(
         "Research Interests",
         xmlStringOfInterests,
         true
       )
-    else ""
+    } else ""
   }
 
   // bio-sketch
@@ -572,17 +574,20 @@ object FacultyProfile {
         startDate = utils.getStringFromResponse(eduMap, "year"),
         endDate = "",
         organisation = organisationItem,
-        position = Array(
-          utils.getStringFromResponse(eduMap, "degree"),
-          utils.getStringFromResponse(eduMap, "field")
-        ).mkString(", ")
+        position = utils.getCommaSeparatedString(
+          Array(
+            utils.getStringFromResponse(eduMap, "degree").trim,
+            utils.getStringFromResponse(eduMap, "field").trim
+          )
+        )
       )
       xmlStringOfEducation += (xmlListItem)
     }
     xmlStringOfEducation =
       getPublicationListXML("Educational Details", xmlStringOfEducation)
 
-    xmlStringForBioSketch.append(xmlStringOfEducation)
+    if (educationList.nonEmpty)
+      xmlStringForBioSketch.append(xmlStringOfEducation)
 
     for (professionalBackground <- professionalBackgroundList) {
       val professionalBackgroundMap =
@@ -1023,7 +1028,7 @@ object FacultyProfile {
     xmlStringOfScholars =
       getPublicationListXML("Associate Scholars", xmlStringOfScholars)
 
-    if (!doctorateList.isEmpty)
+    if (doctorateList.nonEmpty || projectList.nonEmpty)
       xmlStringForStudents.append(xmlStringOfDoctorates)
     if (!scholarList.isEmpty) xmlStringForStudents.append(xmlStringOfScholars)
 

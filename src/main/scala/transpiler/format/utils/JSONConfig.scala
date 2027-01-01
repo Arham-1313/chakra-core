@@ -10,6 +10,9 @@ object JSONConfig {
 
   private var configMap: Map[String, Any] = Map()
 
+  // The file the config was read from, as it was given, so an error can say where to look.
+  private var configFile: String = "components.json"
+
   def jsonStrToMap(jsonStr: String): Map[String, Any] = {
     implicit val formats = org.json4s.DefaultFormats
 
@@ -21,13 +24,27 @@ object JSONConfig {
     val fileContents = Source.fromFile(fileName, "UTF-8").getLines.mkString
 
     configMap = jsonStrToMap(fileContents)
+    configFile = fileName
 
   }
 
-  def getCSSClasses(component: String): List[String] = {
-    var componentConfig = configMap(component)
+  // A server's components.json is kept by hand, so a missing entry is named with its file.
+  private def entry(name: String): Map[String, Any] =
+    configMap.get(name) match {
+      case Some(value) => asMapStr(value)
+      case None        => throw CustomException(s"""$configFile has no entry for "$name"""")
+    }
 
-    var componentMap = asMapStr(componentConfig)
+  private def libraryConfig: Map[String, Any] = entry("LibraryConfig")
+
+  private def missingLibraryKey(key: String): CustomException =
+    CustomException(s"""$configFile has no "$key" in "LibraryConfig"""")
+
+  private def libraryValue(key: String): String =
+    getListStr(libraryConfig, key).headOption.getOrElse(throw missingLibraryKey(key))
+
+  def getCSSClasses(component: String): List[String] = {
+    var componentMap = entry(component)
 
     var cssClasses = getListStr(componentMap, "css_classes")
 
@@ -38,51 +55,21 @@ object JSONConfig {
 
   }
 
-  def getLibraryConfig(key: String): String = {
-    var componentConfig = configMap("LibraryConfig")
-
-    var componentMap = asMapStr(componentConfig)
-
-    var config = getListStr(componentMap, key)
-    config(0)
-
-  }
+  def getLibraryConfig(key: String): String = libraryValue(key)
 
   // Empty when the key is missing, for settings an older components.json may not have.
   def getOptionalLibraryConfig(key: String): String =
-    getListStr(asMapStr(configMap("LibraryConfig")), key).headOption.getOrElse("").trim
+    getListStr(libraryConfig, key).headOption.getOrElse("").trim
 
-  def getLibraryConfigMap(key: String): Map[String, Any] = {
-    var componentConfig = configMap("LibraryConfig")
+  def getLibraryConfigMap(key: String): Map[String, Any] =
+    asMapStr(libraryConfig.getOrElse(key, throw missingLibraryKey(key)))
 
-    var componentMap = asMapStr(componentConfig)
+  def getLibraryJSConfig(): String = libraryValue("js_host")
 
-    var keyMap = asMapStr(componentMap(key))
-    keyMap
-  }
-
-  def getLibraryJSConfig(): String = {
-    var componentConfig = configMap("LibraryConfig")
-
-    var componentMap = asMapStr(componentConfig)
-
-    var jsHost = getListStr(componentMap, "js_host")
-    jsHost(0)
-
-  }
-  def getLibraryCSSConfig(): String = {
-    var componentConfig = configMap("LibraryConfig")
-
-    var componentMap = asMapStr(componentConfig)
-
-    var cssHost = getListStr(componentMap, "css_host")
-    cssHost(0)
-  }
+  def getLibraryCSSConfig(): String = libraryValue("css_host")
 
   def getJsFiles(component: String): Set[String] = {
-    var componentConfig = configMap(component)
-
-    var componentMap = asMapStr(componentConfig)
+    var componentMap = entry(component)
 
     var cssClasses = getListStr(componentMap, "js_files")
 
@@ -94,9 +81,7 @@ object JSONConfig {
   }
 
   def getCSSFiles(component: String): List[String] = {
-    var componentConfig = configMap(component)
-
-    var componentMap = asMapStr(componentConfig)
+    var componentMap = entry(component)
 
     var cssClasses = getListStr(componentMap, "css_files")
 
@@ -108,9 +93,7 @@ object JSONConfig {
   }
 
   def getPossibleChildren(component: String): List[String] = {
-    var componentConfig = configMap(component)
-
-    var componentMap = asMapStr(componentConfig)
+    var componentMap = entry(component)
 
     var possibleChildren = getListStr(componentMap, "possible_children")
 

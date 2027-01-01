@@ -2,7 +2,7 @@ package transpiler.format.types
 
 import transpiler.format.specs.Component
 
-import transpiler.format.utils.{StringLanguageOutputWriter => ioWriter}
+import transpiler.format.utils.{JSONConfig, SpecUtils, StringLanguageOutputWriter => ioWriter}
 import transpiler.format.utils.HtmlSafe
 import transpiler.format.specs.{
   Component,
@@ -11,13 +11,13 @@ import transpiler.format.specs.{
 }
 import transpiler.format.CustomException
 
-import scala.io.Source
-
+import net.spy.memcached.{AddrUtil, ConnectionFactoryBuilder, FailureMode, MemcachedClient}
 import scalacache._
-import scalacache.modes.try_._
+import scalacache.modes.scalaFuture._
 import scalacache.memcached._
 import scalacache.serialization.binary._
 
+import scala.concurrent.Await
 import scala.concurrent.ExecutionContext.Implicits.global
 import scala.concurrent.duration.Duration
 import java.util.concurrent.TimeUnit
@@ -124,48 +124,65 @@ object RawType {
 abstract class CachedType(cssClasses: List[String], id: String = "")
     extends RawType(cssClasses, id) {
 
-  // Connect To Memcache server
+  protected def connectTimeoutMs: Int = 3000
+  protected def socketTimeoutMs: Int = 10000
+  protected def cacheTimeoutMs: Int = 1000
+  protected def memcachedHost: String = JSONConfig.getOptionalLibraryConfig("memcached_host")
 
-  //TODO: Generalize this cache to any custom type
-  implicit val memcachedCache: Cache[String] = MemcachedCache("localhost:11211")
-
-  def fetchFromAPI(
-      url: String
-  ): String = {
-    val source = Source.fromURL(url, "UTF-8")
-    val strResponse: String =
-      try source.mkString
-      finally source.close()
-    strResponse
+  private def createMemcachedCache(host: String): MemcachedCache[String] = {
+    val factory = new ConnectionFactoryBuilder()
+      .setFailureMode(FailureMode.Cancel)
+      .setOpTimeout(cacheTimeoutMs.toLong)
+      .setDaemon(true)
+      .build()
+    MemcachedCache[String](new MemcachedClient(factory, AddrUtil.getAddresses(host)))
   }
+
+  def fetchFromAPI(url: String): String =
+    SpecUtils.getStringFromUrl(
+      url,
+      connectTimeoutMs = connectTimeoutMs,
+      socketTimeoutMs = socketTimeoutMs
+    )
+
+  // Skip Memcached when unconfigured; keep cache errors on stderr so --write-stdout emits only HTML.
   def cacheResult(
       key: String,
       apiUrl: String,
       ttl: Int = 100
   ): String = {
-    try {
-      val result =
-        memcachedCache.caching(key)(ttl =
-          Some(Duration(ttl, TimeUnit.MINUTES))
-        )(
-          fetchFromAPI(apiUrl)
-        )
-      val output: String = result match {
-        case Failure(exception) => {
-          println(s"Error Caching Content: ${exception.getMessage()}")
-          fetchFromAPI(apiUrl)
-        }
-        case Success(value) => {
-          value match {
-            case output: String => output
-            case _ =>
-              throw new CustomException(
-                s"Some Unexpected Error Occured during caching $key"
-              )
+    val host = memcachedHost.trim
+    if (host.isEmpty) {
+      return fetchFromAPI(apiUrl)
+    }
+
+    val cacheWait = Duration(cacheTimeoutMs.toLong, TimeUnit.MILLISECONDS)
+    Try(createMemcachedCache(host)) match {
+      case Failure(exception) =>
+        System.err.println(s"Error Caching Content: ${exception.getMessage}")
+        fetchFromAPI(apiUrl)
+      case Success(cache) =>
+        try {
+          Try(Await.result(cache.get(key), cacheWait)) match {
+            case Success(Some(value)) => value
+            case Success(None) =>
+              val fetched = fetchFromAPI(apiUrl)
+              Try(
+                Await.result(
+                  cache.put(key)(fetched, ttl = Some(Duration(ttl, TimeUnit.MINUTES))),
+                  cacheWait
+                )
+              ) match {
+                case Failure(exception) =>
+                  System.err.println(s"Error Caching Content: ${exception.getMessage}")
+                case Success(_) => ()
+              }
+              fetched
+            case Failure(exception) =>
+              System.err.println(s"Error Caching Content: ${exception.getMessage}")
+              fetchFromAPI(apiUrl)
           }
-        }
-      }
-      output
-    } finally memcachedCache.close()
+        } finally Try(Await.result(cache.close(), cacheWait))
+    }
   }
 }

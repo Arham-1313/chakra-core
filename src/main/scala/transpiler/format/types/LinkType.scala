@@ -31,12 +31,24 @@ class ButtonType(cssClasses: List[String]) extends RawType(cssClasses) {
 }
 
 class SimpleLinkType(cssClasses: List[String]) extends RawType(cssClasses) {
+
+  private var currentPage = false
+
+  // A breadcrumb writes its last link through here, to mark it as the page being read.
+  def writeCurrentPage(component: Component): Unit = {
+    currentPage = true
+    try write(component)
+    finally currentPage = false
+  }
+
+  private def current: String = if (currentPage) " aria-current=\"page\"" else ""
+
   override def writeBody(component: Component): Unit = {
 
     component match {
       case textLinkSpec: TextLink => {
         ioWriter.puts(
-          s"<a href=\"${HtmlSafe.urlAttr(textLinkSpec.link)}\" class=\"link-content\">"
+          s"<a href=\"${HtmlSafe.urlAttr(textLinkSpec.link)}\" class=\"link-content\"$current>"
         )
         ioWriter.puts(component.getInnerText)
         ioWriter.puts("</a>")

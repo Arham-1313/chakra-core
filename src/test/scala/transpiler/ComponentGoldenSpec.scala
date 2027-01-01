@@ -49,7 +49,8 @@ class ComponentGoldenSpec extends AnyFlatSpec with Matchers {
     "images" -> "",
     "link" -> "",
     "new_menu" -> menuArg,
-    "stats_card" -> ""
+    "stats_card" -> "",
+    "table" -> ""
   )
 
   JSONConfig.createConfig("components.json")

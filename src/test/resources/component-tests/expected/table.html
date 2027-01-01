@@ -1,0 +1,64 @@
+<div class="ui flexbox">
+	<div class="ui table-container">
+		<form method="post" action="">
+			<table class="ui table tadminViewReport">
+				<tr class="ui table-row">
+					<th class="ui table-head" scope="col" onClick="sortTable(this)">
+						Name
+					</th>
+					<th class="ui table-head" scope="col" onClick="sortTable(this)">
+						Seats
+					</th>
+					
+				</tr>
+				<tr class="ui table-row">
+					<td class="ui table-value">
+						Physics
+					</td>
+					<td class="ui table-value">
+						100
+					</td>
+					
+				</tr>
+				<tr class="ui table-row">
+					<td class="ui table-value">
+						Architecture
+					</td>
+					<td class="ui table-value">
+						25
+					</td>
+					
+				</tr>
+				<tr class="ui table-row">
+					<td class="ui table-value">
+						Chemistry
+					</td>
+					<td class="ui table-value">
+						8
+					</td>
+					
+				</tr>
+				
+			</table>
+			<br/>
+			<br/>
+			<div class="ui pagination-form">
+				<div class="pageNavPosition"></div>
+				<div class="select">
+					<select class="ui pagination-select listDisplayPerPg" name="listDisplayPerPg" onchange="changeNumberOfPages(this)">
+						<option value="4">Show:</option>
+						<option value="2">2 Entries </option>
+						<option value="4">4 Entries </option>
+						<option value="6">6 Entries </option>
+						<option value="8">8 Entries </option>
+						<option value="12">12 Entries</option>
+						<option value="all">Show all</option>
+					</select>
+				</div>
+			</div>
+		</form>
+		<br/>
+		<br/>
+	</div>
+	
+</div>

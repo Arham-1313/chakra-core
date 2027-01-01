@@ -18,7 +18,7 @@ class TextCard(children: Seq[Component]) extends CardSpec(children, "") {
     new TextCardType(getCSSClasses(config.getCSSClasses(componentName)))
   )
 
-  override def validChildren: Seq[String] = Seq("Typography", "ArrowLink")
+  override def validChildren: Seq[String] = Seq("TypographyText", "ArrowLink")
 }
 
 object TextCard {
@@ -104,7 +104,9 @@ class Info(children: Seq[Component], inverted: Boolean = false)
     new InfoType(getCSSClasses(config.getCSSClasses(componentName)))
   )
 
-  def validChildren: Seq[String] = Seq("TypographyText")
+  // Faculty profiles group website links in a nested Info.
+  def validChildren: Seq[String] =
+    ChildGroups.typography ++ Seq("Icon", "ArrowLink", "Description", "Info")
 
 }
 
@@ -178,7 +180,7 @@ class DescriptionCard(children: Seq[Component], inverted: Boolean)
     new DescriptionCardType(getCSSClasses(config.getCSSClasses(componentName)))
   )
 
-  override def validChildren: Seq[String] = Seq("Image", "Content")
+  override def validChildren: Seq[String] = Seq("TypographyText", "Description", "ArrowLink")
 
 }
 
@@ -209,7 +211,7 @@ class SpotlightCard(
     new SpotlightCardType(getCSSClasses(config.getCSSClasses(componentName)))
   )
 
-  override def validChildren: Seq[String] = Seq("Image", "Content")
+  override def validChildren: Seq[String] = Seq("Image")
 
 }
 
@@ -233,7 +235,7 @@ class CompleteInfoCard(children: Seq[Component])
   )
 
   override def validChildren: Seq[String] =
-    Seq("Image", "Info", "TypographyText")
+    Seq("Icon", "Info", "TypographyText")
 
 }
 
@@ -274,6 +276,8 @@ class FacultyProfCard(children: Seq[Component]) extends FacultyCard(children) {
 
   override def componentName: String = "FacultyProfCard"
 
+  override def validChildren: Seq[String] = Seq("TwentyEightyContainer")
+
   override def rawType: Option[RawType] = Some(
     new FacultyProfCardType(getCSSClasses(config.getCSSClasses(componentName)))
   )
@@ -296,7 +300,7 @@ class QuoteCard(children: Seq[Component]) extends CardSpec(children, "") {
     new QuoteCardType(getCSSClasses(config.getCSSClasses(componentName)))
   )
 
-  override def validChildren: Seq[String] = Seq("Icon", "Info", "Image", "Link")
+  override def validChildren: Seq[String] = Seq("Description", "TextLink", "Icon", "Image", "Info")
 
 }
 
@@ -320,7 +324,7 @@ class ContactCard(children: Seq[Component]) extends CardSpec(children, "") {
   )
 
   override def validChildren: Seq[String] =
-    Seq("SocialIcon", "Info", "TypographyText")
+    Seq("TypographyText", "Icon", "SocialIconContainer")
 
 }
 

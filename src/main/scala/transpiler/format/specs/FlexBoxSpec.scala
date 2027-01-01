@@ -18,7 +18,11 @@ class FlexBox(
   )
 
   override def validChildren =
-    Seq("Description", "Icon", "FullWidthContainer", "MenuItem")
+    ChildGroups.typography ++ ChildGroups.sliderCards ++ Seq(
+      "CompleteInfoCard", "DescriptionCardContainer", "FacultyCard", "IconCard",
+      "NumberedCardContainer", "StatsCard", "TextCard", "ProfilePlaceholder",
+      "Description", "Icon", "FullWidthContainer", "MenuItem", "TextLink", "Content"
+    )
 
 }
 

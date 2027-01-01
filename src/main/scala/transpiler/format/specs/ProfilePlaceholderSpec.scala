@@ -18,7 +18,7 @@ class ProfilePlaceholder(
     )
   )
 
-  override def validChildren = Seq("Description", "Icon", "FullWidthContainer")
+  override def validChildren = Seq("Icon", "Info")
 
 }
 

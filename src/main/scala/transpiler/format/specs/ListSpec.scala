@@ -19,7 +19,7 @@ class ListItem(
     new ListItemType(config.getCSSClasses(componentName))
   )
 
-  override def validChildren = config.getPossibleChildren(componentName)
+  override def validChildren = Seq("TypographyText", "Content")
 
 }
 
@@ -46,7 +46,7 @@ class PublicationListItem(
     new PublicationListItemType(config.getCSSClasses(componentName))
   )
 
-  override def validChildren = config.getPossibleChildren(componentName)
+  override def validChildren = Seq("TitleBar", "TypographyText")
 
 }
 
@@ -138,6 +138,8 @@ class BasicList(
 
   override def componentName = "BasicList"
 
+  override def validChildren = Seq("ListItem", "EventItem")
+
   override def rawType = Some(
     new BasicListType(getCSSClasses(config.getCSSClasses(componentName)))
   )
@@ -165,6 +167,8 @@ class BlueBasicList(
 ) extends ListSpec(children, inverted) {
 
   override def componentName: String = "BlueBasicList"
+
+  override def validChildren = Seq("ListItem", "EventItem", "NoticeItem")
 
   override def rawType: Option[RawType] = Some(
     new BlueBasicListType(getCSSClasses(config.getCSSClasses(componentName)))
@@ -274,6 +278,8 @@ class PublicationList(children: Seq[Component], inverted: Boolean)
     extends ListSpec(children, inverted) {
 
   override def componentName: String = "PublicationList"
+
+  override def validChildren = Seq("PublicationListItem")
 
   override def rawType: Option[RawType] = Some(
     new PublicationListType(getCSSClasses(config.getCSSClasses(componentName)))

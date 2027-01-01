@@ -43,6 +43,24 @@ class MainRenderSpec extends AnyFlatSpec with Matchers {
     render(spec) should include("<!DOCTYPE html>")
   }
 
+  private val row = "<TableRow><TableValueCell>x</TableValueCell></TableRow>"
+
+  it should "render a TableRow as an allowed child of Table" in {
+    val table = XMLTree.fromString(s"<Table>$row</Table>").generateCompleteSpec()
+    table.isChildrenValid() shouldBe true
+
+    val html = scala.xml.XML.loadString(render(table))
+    (html \\ "table" \ "tr" \ "td").text.trim shouldEqual "x"
+  }
+
+  it should "keep rendering a TableRow even though FlexBox disallows it" in {
+    val flex = XMLTree.fromString(s"<FlexBox>$row</FlexBox>").generateCompleteSpec()
+    flex.isChildrenValid() shouldBe false
+
+    val html = scala.xml.XML.loadString(render(flex))
+    (html \ "tr" \ "td").text.trim shouldEqual "x"
+  }
+
   it should "write the library scripts in load order as the last thing in the body" in {
     ioWriter.clear()
     SpecUtils.reset()

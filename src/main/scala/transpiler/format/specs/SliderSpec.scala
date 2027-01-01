@@ -15,7 +15,7 @@ class Slider(
     new SliderType(getCSSClasses(config.getCSSClasses(componentName)))
   )
 
-  override def validChildren = Seq("Card")
+  override def validChildren = ChildGroups.sliderCards
 
 }
 

@@ -52,7 +52,7 @@ class Content(
     new ContentType(getCSSClasses(config.getCSSClasses(componentName)))
   )
   override def validChildren: Seq[String] =
-    Seq("Typography", "Button", "FullWidthContainer")
+    ChildGroups.blocks ++ Seq("Button", "FullWidthContainer")
 
 }
 

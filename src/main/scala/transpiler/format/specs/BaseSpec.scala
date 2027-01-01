@@ -12,6 +12,9 @@ abstract class Component(innerText: String, inverted: Boolean = false) {
     this
   }
   def componentName: String
+  def validChildren: Seq[String]
+  def isChildValid(child: Component): Boolean = validChildren.contains(child.componentName)
+
   def rawType: Option[RawType]
   def getInnerText: String = innerText
   def getCSSClasses(confCSSClasses: List[String]): List[String] = {
@@ -29,27 +32,14 @@ abstract class ParentNodeComponent(
     inverted: Boolean = false
 ) extends Component(innerText, inverted) {
 
-  def validChildren: Seq[String]
-
   def getChildren: Seq[Component] = children
 
-  def isChildValid(child: Component): Boolean = {
-    return validChildren.contains(child.componentName)
-  }
-
-  def isChildrenValid(): Boolean = {
-    children.foreach { child =>
-      {
-        if (!isChildValid(child)) { return false }
-      }
-    }
-    true
-  }
-
+  def isChildrenValid(): Boolean = children.forall(isChildValid)
 }
 
-/* This abstart class represent every component which will be in the leaf node of tree */
 abstract class LeafNodeComponent(
     innerText: String = "",
     inverted: Boolean = false
-) extends Component(innerText, inverted)
+) extends Component(innerText, inverted) {
+  final def validChildren: Seq[String] = Seq.empty
+}

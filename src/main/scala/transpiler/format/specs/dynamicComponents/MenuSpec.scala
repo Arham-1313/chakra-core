@@ -46,25 +46,10 @@ object Menu {
 
     var menuList = parse(menu_json).extract[List[Map[String, Any]]]
     menuList.foreach { menuItem =>
-      {
-        menuItem.keys.foreach { title =>
-          {
-            utils.getStringFromResponse(
-              utils.getStrMapFromResponse(menuItem, title),
-              "hidden"
-            ) match {
-              case "True" =>
-              case "False" => {
-                xmlString.append(
-                  getXMLForNode(
-                    title,
-                    utils.getStrMapFromResponse(menuItem, title)
-                  )
-                )
-              }
-            }
-          }
-
+      menuItem.keys.foreach { title =>
+        val nodeMap = utils.getStrMapFromResponse(menuItem, title)
+        if (!isHidden(nodeMap)) {
+          xmlString.append(getXMLForNode(title, nodeMap))
         }
       }
     }
@@ -74,22 +59,41 @@ object Menu {
     return new Menu(Seq(xmlTree.generateCompleteSpec()))
   }
 
+  def isHidden(nodeMap: Map[String, Any]): Boolean =
+    utils.getStringFromResponse(nodeMap, "hidden").trim.equalsIgnoreCase("true")
+
+  private def visibleSubmenuItems(
+      nodeMap: Map[String, Any]
+  ): List[(String, Map[String, Any])] = {
+    val submenu = nodeMap.get("sub_menu") match {
+      case None | Some(null) => Nil
+      case _                 => utils.getListFromResponse(nodeMap, "sub_menu")
+    }
+    submenu.flatMap { menuMap =>
+      val subMenuMap = utils.getMapFromAny(menuMap)
+      subMenuMap.keys.toList.flatMap { subTitle =>
+        val childMap = utils.getStrMapFromResponse(subMenuMap, subTitle)
+        if (isHidden(childMap)) None else Some((subTitle, childMap))
+      }
+    }
+  }
+
   def getXMLForNode(
       title: String,
       fixedNodeMap: Map[String, Any]
   ): String = {
+    if (isHidden(fixedNodeMap)) {
+      return ""
+    }
+
     val xmlString = new StringBuilder
-    var parentNodeMap = fixedNodeMap
-    val link = utils.getStringFromResponse(parentNodeMap, "link")
-    parentNodeMap = parentNodeMap.-("link")
+    val link = utils.getStringFromResponse(fixedNodeMap, "link")
+    val visibleChildren = visibleSubmenuItems(fixedNodeMap)
 
     xmlString.append(s"<MenuItem link=\"$link\">")
 
-    parentNodeMap.isEmpty match {
-
-      case false => {
-
-        xmlString.append(s"""
+    if (visibleChildren.nonEmpty) {
+      xmlString.append(s"""
           <IconTypography>
 					  <TypographyText type="intro-text">
 						  ${utils.getXMLSafeString(title)}
@@ -97,33 +101,15 @@ object Menu {
 					  <Icon data-icon="dropdown"/>
 				  </IconTypography>
         """)
-        val submenu = utils.getListFromResponse(parentNodeMap, "sub_menu")
-        submenu.foreach { menuMap =>
-          {
-            val subMenuMap = utils.getMapFromAny(menuMap)
-            subMenuMap.keys.foreach { title =>
-              {
-                xmlString.append(
-                  getXMLForNode(
-                    title,
-                    utils.getStrMapFromResponse(subMenuMap, title)
-                  )
-                )
-              }
-            }
-          }
-        }
-
+      visibleChildren.foreach { case (subTitle, childMap) =>
+        xmlString.append(getXMLForNode(subTitle, childMap))
       }
-
-      case true => {
-        xmlString.append(s"""
+    } else {
+      xmlString.append(s"""
           <TypographyText type="intro-text">
 						${utils.getXMLSafeString(title)}
 					</TypographyText>
         """)
-      }
-
     }
 
     xmlString.append(s"</MenuItem>")
